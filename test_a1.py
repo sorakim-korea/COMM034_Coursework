@@ -11,7 +11,7 @@ from analyzer import (
     split_sentences,
 )
 
-DEFAULT_SAMPLE_DIR = Path(__file__).resolve().parent / "Sample Texts Path"
+DEFAULT_SAMPLE_DIR = Path(__file__).resolve().parent / "SampleTexts"
 
 
 # Unit tests for Task A1
