@@ -107,22 +107,3 @@ def analyse_text(text: str, tasks: list[str] | None = None) -> dict:
         result["sentence_length"] = sentence_length_stats_from_text(text)
     return result
 
-
-def analyse_text_string(text, tasks):
-result = {}
-words = extract_words(text)
-sentences = split_sentences(text)
-if "word_freq" in tasks:
-result["word_freq"] = Counter([w for w in words if w not in STOP_WORDS]).most_common(50)
-if "sentence_start" in tasks:
-starts = [extract_words(s)[0] for s in sentences if extract_words(s)]
-result["sentence_start"] = Counter(starts).most_common(30)
-if "sentence_length" in tasks:
-lengths = [len(extract_words(s)) for s in sentences]
-lengths = [n for n in lengths if n > 0]
-result["sentence_length"] = {
-"mean": round(statistics.mean(lengths), 2) if lengths else 0.0,
-"median": round(statistics.median(lengths), 2) if lengths else 0.0,
-"stdev": round(statistics.stdev(lengths), 2) if len(lengths) > 1 else 0.0,
-}
-return result
