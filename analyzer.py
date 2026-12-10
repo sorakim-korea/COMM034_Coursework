@@ -38,9 +38,26 @@ def load_text(filename: str) -> str:
 
 
 def split_sentences(text: str) -> list[str]:
-    """Split text into sentences at ., !, or ? followed by whitespace."""
-    sentences = re.split(r"(?<=[.!?])\s+", text.strip())
-    return [s for s in sentences if s.strip()]
+    # Protect common abbreviations from sentence splitting.
+    protected_text = re.sub(
+        r"\b(Mr|Mrs|Ms|Dr|Prof|Rev|St|Sr|Jr)\.",
+        r"\1<PERIOD>",
+        text,
+        flags=re.IGNORECASE
+    )
+
+    # Split sentences, including those ending with quotation marks.
+    sentences = re.split(
+        r"""(?<=[.!?])\s+|(?<=[.!?]["'”’])\s+""",
+        protected_text.strip()
+    )
+
+    # Restore abbreviations and remove empty sentences.
+    return [
+        s.replace("<PERIOD>", ".").strip()
+        for s in sentences
+        if s.strip()
+    ]
 
 
 def extract_words(text: str) -> list[str]:
@@ -52,58 +69,86 @@ def extract_words(text: str) -> list[str]:
 
 def top_words_from_text(text: str, top_n: int = 50) -> list[list]:
     words = extract_words(text)
-    meaningful = [w for w in words if w not in STOP_WORDS]
+    meaningful = (w for w in words if w not in STOP_WORDS)
     return [[word, count] for word, count in Counter(meaningful).most_common(top_n)]
 
 
 def sentence_start_words_from_text(text: str, top_n: int = 30) -> list[list]:
-    starts = []
+    counts = Counter()
+
     for sentence in split_sentences(text):
-        words = extract_words(sentence)
-        if words:
-            starts.append(words[0])
-    return [[word, count] for word, count in Counter(starts).most_common(top_n)]
+        first_word = re.search(r"[a-z]+", sentence.lower())
+
+        if first_word:
+            counts[first_word.group()] += 1
+
+    return [[word, count] for word, count in counts.most_common(top_n)]
 
 
 def sentence_length_stats_from_text(text: str) -> dict[str, float]:
-    lengths = [len(extract_words(s)) for s in split_sentences(text)]
-    lengths = [length for length in lengths if length > 0]
+    lengths = []
+
+    for sentence in split_sentences(text):
+        length = len(extract_words(sentence))
+
+        if length > 0:
+            lengths.append(length)
+
     if not lengths:
         return {"mean": 0.0, "median": 0.0, "stdev": 0.0}
+
     return {
         "mean": round(statistics.mean(lengths), 2),
         "median": round(statistics.median(lengths), 2),
-        "stdev": round(statistics.stdev(lengths), 2) if len(lengths) > 1 else 0.0,
+        "stdev": round(statistics.pstdev(lengths), 2),
     }
 
 
 # --- Required Task A1 functions (take filename as input) ---
 
-def get_top_words(filename: str):
+
+def get_top_words(filename: str) -> list[list]:
     """1) Top 50 most frequent words excluding stop words."""
     return top_words_from_text(load_text(filename), top_n=50)
 
-
-def get_sentence_start_words(filename: str):
+def get_sentence_start_words(filename: str) -> list[list]:
     """2) Top 30 most frequent sentence-starting words."""
     return sentence_start_words_from_text(load_text(filename), top_n=30)
 
 
-def get_sentence_length_stats(filename: str):
+def get_sentence_length_stats(filename: str) -> dict[str, float]:
     """3) Mean, median, and standard deviation of sentence lengths (in words)."""
     return sentence_length_stats_from_text(load_text(filename))
 
 
 def analyse_text(text: str, tasks: list[str] | None = None) -> dict:
-    """Run selected analysis tasks on raw text string (for Task A2-A4)."""
-    if not tasks:
-        tasks = ["word_freq", "sentence_start", "sentence_length"]
+    valid_tasks = ["word_freq", "sentence_start", "sentence_length"]
+
+    # Run all analyses when no task list is provided.
+    if tasks is None:
+        tasks = valid_tasks
+
+    # Validate input text.
+    if not isinstance(text, str):
+        raise ValueError("Text must be a string.")
+
+    # Validate selected analysis tasks.
+    if not isinstance(tasks, list) or not tasks:
+        raise ValueError("Select at least one analysis task.")
+
+    if any(task not in valid_tasks for task in tasks):
+        raise ValueError("Invalid analysis task selected.")
+
     result = {}
+
     if "word_freq" in tasks:
         result["word_freq"] = top_words_from_text(text)
+
     if "sentence_start" in tasks:
         result["sentence_start"] = sentence_start_words_from_text(text)
+
     if "sentence_length" in tasks:
         result["sentence_length"] = sentence_length_stats_from_text(text)
+
     return result
 
