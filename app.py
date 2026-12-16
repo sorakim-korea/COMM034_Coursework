@@ -136,10 +136,34 @@ def process_single_file(file_item: tuple[str, bytes], selected_tasks: list[str])
 
 @app.route("/analyse", methods=["POST"])
 def analyse_endpoint():
-    data = request.get_json(silent=True) or {}
+    """Execute selected text analysis tasks via HTTP request."""
+
+    # 1. Parse and validate JSON request
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid JSON request."}), 400
+
+    # 2. Extract text and selected analysis tasks
     text = data.get("text", "")
-    tasks = data.get("tasks", ["word_freq", "sentence_start", "sentence_length"])
-    return jsonify(analyse_text(text, tasks)), 200
+    tasks = data.get(
+        "tasks",
+        ["word_freq", "sentence_start", "sentence_length"]
+    )
+
+    # 3. Validate input text
+    if not isinstance(text, str) or not text.strip():
+        return jsonify({"error": "Text must be a non-empty string."}), 400
+
+    # 4. Execute selected analysis tasks
+    try:
+        result = analyse_text(text, tasks)
+
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    # 5. Return analysis results as JSON
+    return jsonify(result), 200
 
 
 # --- Task A3 & A4: Parallel multi-file upload + caching UI ---
