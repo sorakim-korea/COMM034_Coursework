@@ -201,6 +201,8 @@ def analyse_text(
     if not isinstance(text, str):
         raise ValueError("Text must be a string.")
 
+    # Reject invalid task types and explicitly empty task selections.
+    # At least one analysis task must be selected.
     if not isinstance(tasks, list) or not tasks:
         raise ValueError("Select at least one analysis task.")
 

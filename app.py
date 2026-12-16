@@ -146,6 +146,9 @@ def analyse_endpoint():
 
     # 2. Extract text and selected analysis tasks
     text = data.get("text", "")
+
+    # If the tasks parameter is omitted, execute all three tasks by default.
+    # An explicitly empty task list is treated as an invalid selection.
     tasks = data.get(
         "tasks",
         ["word_freq", "sentence_start", "sentence_length"]
