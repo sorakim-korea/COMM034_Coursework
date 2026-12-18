@@ -9,13 +9,22 @@
           href="{{ url_for('static', filename='style.css') }}">
 </head>
 
-<body>
+<body class="results-page">
     <main class="container">
 
         <!-- 1. Page Header -->
         <header>
             <h1>Text Analysis Results</h1>
-            <p>COMM034 Cloud Computing Coursework</p>
+
+            <div class="header-meta">
+                <span class="course-name">
+                    COMM034 — CLOUD COMPUTING
+                </span>
+
+                <span class="student-info">
+                    Sora Kim (7001788)
+                </span>
+            </div>
         </header>
 
         <!-- 2. Processing Summary -->
@@ -45,126 +54,191 @@
             </div>
         </section>
 
-        <!-- 3. Individual File Results -->
-        {% for item in results %}
-        <section class="file-result">
+        <!-- 3. Individual File Summary -->
+        <section class="individual-results">
+            <h2>Individual File Results</h2>
 
-            <!-- File Information -->
-            <div class="file-header">
-                <h2>{{ item.filename }}</h2>
+            <p class="hint">
+                Click a file to view its detailed analysis results.
+            </p>
 
-                <div class="file-time">
-                    <span>Execution Time</span>
-                    <strong>
-                        {{ "%.4f"|format(item.elapsed_sec) }} s
-                    </strong>
-                </div>
-            </div>
+            {% for file_group in results|batch(3) %}
+            {% set group_index = loop.index0 %}
 
-            <!-- Word Frequency Analysis -->
-            {% if "word_freq" in item.result %}
-            <div class="analysis-card">
-                <h3>Word Frequency Analysis</h3>
-                <p class="hint">Top 50 Words</p>
+            <div class="file-group">
 
-                <div class="table-wrapper">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Rank</th>
-                                <th>Word</th>
-                                <th>Frequency</th>
-                            </tr>
-                        </thead>
+                <!-- 3.1 File Summary Cards -->
+                <div class="file-grid">
 
-                        <tbody>
-                            {% for word, count in item.result.word_freq %}
-                            <tr>
-                                <td>{{ loop.index }}</td>
-                                <td>{{ word }}</td>
-                                <td>{{ count }}</td>
-                            </tr>
-                            {% else %}
-                            <tr>
-                                <td colspan="3">No words found.</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            {% endif %}
+                    {% for item in file_group %}
+                    {% set file_id = group_index * 3 + loop.index0 %}
 
-            <!-- Sentence Start Words -->
-            {% if "sentence_start" in item.result %}
-            <div class="analysis-card">
-                <h3>Sentence Start Words</h3>
-                <p class="hint">Top 30 Words</p>
+                    <button type="button"
+                            class="file-card"
+                            aria-expanded="false"
+                            aria-controls="detail-{{ file_id }}"
+                            onclick="toggleDetails({{ file_id }})">
 
-                <div class="table-wrapper">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Rank</th>
-                                <th>Word</th>
-                                <th>Frequency</th>
-                            </tr>
-                        </thead>
+                        <div class="file-card-top">
+                            <span>TXT File</span>
+                            <span class="expand-icon"
+                                  aria-hidden="true">▼</span>
+                        </div>
 
-                        <tbody>
-                            {% for word, count in item.result.sentence_start %}
-                            <tr>
-                                <td>{{ loop.index }}</td>
-                                <td>{{ word }}</td>
-                                <td>{{ count }}</td>
-                            </tr>
-                            {% else %}
-                            <tr>
-                                <td colspan="3">No words found.</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            {% endif %}
+                        <span class="file-name">
+                            {{ item.filename }}
+                        </span>
 
-            <!-- Sentence Length Statistics -->
-            {% if "sentence_length" in item.result %}
-            <div class="analysis-card">
-                <h3>Sentence Length Statistics</h3>
+                        <span class="time-label">
+                            Execution Time
+                        </span>
 
-                <div class="stats-grid">
-                    <div class="stats-box">
-                        <span>Mean</span>
-                        <strong>
-                            {{ "%.2f"|format(item.result.sentence_length.mean) }}
+                        <strong class="file-execution-time">
+                            {{ "%.4f"|format(item.elapsed_sec) }} s
                         </strong>
+
+                    </button>
+
+                    {% endfor %}
+
+                </div>
+
+                <!-- 3.2 Expandable Detailed Results -->
+                {% for item in file_group %}
+                {% set file_id = group_index * 3 + loop.index0 %}
+
+                <section id="detail-{{ file_id }}"
+                         class="detail-panel"
+                         hidden>
+
+                    <div class="detail-header">
+                        <h3>{{ item.filename }} — Detailed Results</h3>
+
+                        <button type="button"
+                                class="close-detail"
+                                aria-label="Close detailed results"
+                                onclick="toggleDetails({{ file_id }})">
+                            &times;
+                        </button>
                     </div>
 
-                    <div class="stats-box">
-                        <span>Median</span>
-                        <strong>
-                            {{ "%.2f"|format(item.result.sentence_length.median) }}
-                        </strong>
+                    <div class="analysis-grid">
+
+                        <!-- Word Frequency Analysis -->
+                        {% if "word_freq" in item.result %}
+                        <div class="analysis-card">
+                            <h3>Word Frequency Analysis</h3>
+                            <p class="hint">Top 50 Words</p>
+
+                            <div class="table-wrapper">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Rank</th>
+                                            <th>Word</th>
+                                            <th>Frequency</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+                                        {% for word, count in item.result.word_freq %}
+                                        <tr>
+                                            <td>{{ loop.index }}</td>
+                                            <td>{{ word }}</td>
+                                            <td>{{ count }}</td>
+                                        </tr>
+                                        {% else %}
+                                        <tr>
+                                            <td colspan="3">No words found.</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Sentence Start Words -->
+                        {% if "sentence_start" in item.result %}
+                        <div class="analysis-card">
+                            <h3>Sentence Start Words</h3>
+                            <p class="hint">Top 30 Words</p>
+
+                            <div class="table-wrapper">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Rank</th>
+                                            <th>Word</th>
+                                            <th>Frequency</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+                                        {% for word, count in item.result.sentence_start %}
+                                        <tr>
+                                            <td>{{ loop.index }}</td>
+                                            <td>{{ word }}</td>
+                                            <td>{{ count }}</td>
+                                        </tr>
+                                        {% else %}
+                                        <tr>
+                                            <td colspan="3">No words found.</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Sentence Length Statistics -->
+                        {% if "sentence_length" in item.result %}
+                        <div class="analysis-card">
+                            <h3>Sentence Length Statistics</h3>
+
+                            <div class="stats-stack">
+
+                                <div class="stats-box">
+                                    <span>Mean</span>
+                                    <strong>
+                                        {{ "%.2f"|format(item.result.sentence_length.mean) }}
+                                    </strong>
+                                </div>
+
+                                <div class="stats-box">
+                                    <span>Median</span>
+                                    <strong>
+                                        {{ "%.2f"|format(item.result.sentence_length.median) }}
+                                    </strong>
+                                </div>
+
+                                <div class="stats-box">
+                                    <span>Standard Deviation</span>
+                                    <strong>
+                                        {{ "%.2f"|format(item.result.sentence_length.stdev) }}
+                                    </strong>
+                                </div>
+
+                            </div>
+
+                            <p class="hint">
+                                Sentence length measured in words.
+                            </p>
+                        </div>
+                        {% endif %}
+
                     </div>
 
-                    <div class="stats-box">
-                        <span>Standard Deviation</span>
-                        <strong>
-                            {{ "%.2f"|format(item.result.sentence_length.stdev) }}
-                        </strong>
-                    </div>
-                </div>
+                </section>
 
-                <p class="hint">
-                    Sentence length measured in words.
-                </p>
+                {% endfor %}
+
             </div>
-            {% endif %}
+
+            {% endfor %}
 
         </section>
-        {% endfor %}
 
         <!-- 4. Return to Upload Page -->
         <a href="{{ url_for('index') }}" class="primary-button">
@@ -172,5 +246,45 @@
         </a>
 
     </main>
+
+    <!-- 5. Accordion Interaction -->
+    <script>
+        function toggleDetails(fileId) {
+
+            // 1. Identify the selected file and detail panel
+            const selectedPanel =
+                document.getElementById("detail-" + fileId);
+
+            const selectedCard =
+                document.querySelector(
+                    '[aria-controls="detail-' + fileId + '"]'
+                );
+
+            const wasOpen = !selectedPanel.hidden;
+
+            // 2. Close all existing detail panels
+            document.querySelectorAll(".detail-panel")
+                .forEach(panel => {
+                    panel.hidden = true;
+                });
+
+            // 3. Reset all file cards
+            document.querySelectorAll(".file-card")
+                .forEach(card => {
+                    card.classList.remove("active");
+                    card.setAttribute("aria-expanded", "false");
+                    card.querySelector(".expand-icon").textContent = "▼";
+                });
+
+            // 4. Open the selected panel if previously closed
+            if (!wasOpen) {
+                selectedPanel.hidden = false;
+                selectedCard.classList.add("active");
+                selectedCard.setAttribute("aria-expanded", "true");
+                selectedCard.querySelector(".expand-icon").textContent = "▲";
+            }
+        }
+    </script>
+
 </body>
 </html>

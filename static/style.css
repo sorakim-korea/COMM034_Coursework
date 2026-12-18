@@ -72,6 +72,26 @@ header p,
 }
 
 
+.header-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.course-name {
+    font-weight: 600;
+}
+
+.student-info {
+    font-weight: 500;
+}
+
+
 /* ============================================================
    3. Upload Form and Analysis Options
    ============================================================ */
@@ -206,44 +226,120 @@ input[type="radio"] {
    6. Individual File Results
    ============================================================ */
 
-.file-result {
+.individual-results {
     margin-bottom: 28px;
-    padding: 24px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
 }
 
-.file-header {
+.file-group {
+    margin-top: 16px;
+}
+
+.file-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+/* File Summary Cards */
+
+.file-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background-color: var(--primary);
+    color: #FFFFFF;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.file-card:hover {
+    background-color: var(--primary-hover);
+}
+
+.file-card.active {
+    background-color: #173550;
+    border-color: #173550;
+}
+
+.file-card-top {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 16px;
-    margin-bottom: 20px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid var(--border);
+    width: 100%;
+    font-size: 12px;
+    color: #DCE3EB;
 }
 
-.file-header h2 {
+.file-name {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.time-label {
+    margin-top: auto;
+    font-size: 12px;
+    color: #DCE3EB;
+}
+
+.file-execution-time {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.expand-icon {
+    font-size: 12px;
+}
+
+/* Expandable Detail Panel */
+
+.detail-panel {
+    margin-top: 12px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--background);
+}
+
+.detail-panel[hidden] {
+    display: none;
+}
+
+.detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.detail-header h3 {
     margin: 0;
     overflow-wrap: anywhere;
 }
 
-.file-time {
+.close-detail {
     flex-shrink: 0;
-    text-align: right;
-}
-
-.file-time span {
-    display: block;
-    font-size: 13px;
-    color: var(--muted);
-}
-
-.file-time strong {
-    display: block;
-    font-size: 28px;
+    padding: 0 8px;
+    border: none;
+    background: transparent;
     color: var(--primary);
-    font-variant-numeric: tabular-nums;
+    font-size: 26px;
+    cursor: pointer;
 }
 
 
@@ -251,19 +347,34 @@ input[type="radio"] {
    7. Analysis Result Cards
    ============================================================ */
 
+.analysis-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    align-items: start;
+}
+
 .analysis-card {
-    margin-bottom: 16px;
-    padding: 20px;
+    min-width: 0;
+    padding: 16px;
     border: 1px solid var(--border);
     border-radius: 8px;
     background-color: var(--surface);
 }
 
-.analysis-card:last-child {
-    margin-bottom: 0;
+.analysis-card h3 {
+    font-size: 16px;
+}
+
+.stats-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 12px;
 }
 
 .stats-box {
+    padding: 12px;
     background-color: var(--background);
 }
 
@@ -283,12 +394,12 @@ input[type="radio"] {
 table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 14px;
+    font-size: 13px;
 }
 
 th,
 td {
-    padding: 10px 14px;
+    padding: 8px 10px;
     border-bottom: 1px solid var(--border);
     text-align: left;
 }
@@ -303,13 +414,17 @@ th {
 
 th:first-child,
 td:first-child {
-    width: 70px;
+    width: 40px;
     text-align: center;
 }
 
 th:last-child,
 td:last-child {
     text-align: right;
+}
+
+td {
+    overflow-wrap: anywhere;
 }
 
 tbody tr:nth-child(even) {
@@ -325,7 +440,19 @@ tbody tr:hover {
    9. Responsive Layout
    ============================================================ */
 
-@media (max-width: 768px) {
+@media (max-width: 900px) {
+
+    .file-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .analysis-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+
     body {
         padding: 16px 10px;
     }
@@ -335,23 +462,21 @@ tbody tr:hover {
     }
 
     .summary-grid,
-    .stats-grid {
+    .stats-grid,
+    .file-grid,
+    .analysis-grid {
         grid-template-columns: 1fr;
     }
 
-    .file-header {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .file-time {
-        text-align: left;
-    }
-
-    .file-result,
+    .file-card,
+    .detail-panel,
     .analysis-card,
     .form-section {
         padding: 16px;
+    }
+
+    .file-name {
+        min-height: 0;
     }
 
     h1 {
@@ -361,4 +486,104 @@ tbody tr:hover {
     .total-time strong {
         font-size: 34px;
     }
+}
+
+/* ============================================================
+   10. Compact Results Page Layout
+   ============================================================ */
+
+.results-page {
+    padding: 12px 20px;
+}
+
+.results-page .container {
+    padding: 20px 28px;
+}
+
+/* Compact Page Header */
+
+.results-page header {
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+}
+
+.results-page h1 {
+    line-height: 1.2;
+}
+
+.results-page h2 {
+    margin-bottom: 10px;
+    line-height: 1.3;
+}
+
+/* Compact Processing Summary */
+
+.results-page .processing-summary {
+    margin-bottom: 12px;
+}
+
+.results-page .total-time {
+    margin-bottom: 10px;
+    padding: 8px;
+}
+
+.results-page .total-time span {
+    line-height: 1.4;
+}
+
+.results-page .total-time strong {
+    font-size: 40px;
+    line-height: 1.1;
+}
+
+.results-page .summary-grid {
+    gap: 12px;
+}
+
+.results-page .summary-box {
+    padding: 6px 10px;
+}
+
+.results-page .summary-box strong {
+    line-height: 1.2;
+}
+
+/* Compact Individual File Results */
+
+.results-page .individual-results {
+    padding-top: 12px;
+    margin-bottom: 16px;
+}
+
+.results-page .individual-results h2 {
+    margin-bottom: 4px;
+}
+
+.results-page .individual-results > .hint {
+    margin: 0 0 8px;
+}
+
+.results-page .file-group {
+    margin-top: 10px;
+}
+
+.results-page .file-grid {
+    gap: 12px;
+}
+
+.results-page .file-card {
+    padding: 10px 16px;
+    gap: 3px;
+    line-height: 1.3;
+}
+
+.results-page .file-name {
+    min-height: 30px;
+    font-size: 15px;
+    line-height: 1.2;
+}
+
+.results-page .file-execution-time {
+    font-size: 28px;
+    line-height: 1.1;
 }
