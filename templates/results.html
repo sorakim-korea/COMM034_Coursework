@@ -1,0 +1,176 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text Analysis Results</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <main class="container">
+
+        <!-- 1. Page Header -->
+        <header>
+            <h1>Text Analysis Results</h1>
+            <p>COMM034 Cloud Computing Coursework</p>
+        </header>
+
+        <!-- 2. Processing Summary -->
+        <section class="processing-summary">
+            <h2>Processing Summary</h2>
+
+            <div class="total-time">
+                <span>Total Execution Time</span>
+                <strong>{{ "%.4f"|format(total_elapsed) }} s</strong>
+            </div>
+
+            <div class="summary-grid">
+                <div class="summary-box">
+                    <span>Files Processed</span>
+                    <strong>{{ results|length }}</strong>
+                </div>
+
+                <div class="summary-box">
+                    <span>Processing Mode</span>
+                    <strong>{{ mode|capitalize }}</strong>
+                </div>
+
+                <div class="summary-box">
+                    <span>Max Workers</span>
+                    <strong>{{ workers }}</strong>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Individual File Results -->
+        {% for item in results %}
+        <section class="file-result">
+
+            <!-- File Information -->
+            <div class="file-header">
+                <h2>{{ item.filename }}</h2>
+
+                <div class="file-time">
+                    <span>Execution Time</span>
+                    <strong>
+                        {{ "%.4f"|format(item.elapsed_sec) }} s
+                    </strong>
+                </div>
+            </div>
+
+            <!-- Word Frequency Analysis -->
+            {% if "word_freq" in item.result %}
+            <div class="analysis-card">
+                <h3>Word Frequency Analysis</h3>
+                <p class="hint">Top 50 Words</p>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Word</th>
+                                <th>Frequency</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for word, count in item.result.word_freq %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>{{ word }}</td>
+                                <td>{{ count }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3">No words found.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Sentence Start Words -->
+            {% if "sentence_start" in item.result %}
+            <div class="analysis-card">
+                <h3>Sentence Start Words</h3>
+                <p class="hint">Top 30 Words</p>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Word</th>
+                                <th>Frequency</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for word, count in item.result.sentence_start %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>{{ word }}</td>
+                                <td>{{ count }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3">No words found.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Sentence Length Statistics -->
+            {% if "sentence_length" in item.result %}
+            <div class="analysis-card">
+                <h3>Sentence Length Statistics</h3>
+
+                <div class="stats-grid">
+                    <div class="stats-box">
+                        <span>Mean</span>
+                        <strong>
+                            {{ "%.2f"|format(item.result.sentence_length.mean) }}
+                        </strong>
+                    </div>
+
+                    <div class="stats-box">
+                        <span>Median</span>
+                        <strong>
+                            {{ "%.2f"|format(item.result.sentence_length.median) }}
+                        </strong>
+                    </div>
+
+                    <div class="stats-box">
+                        <span>Standard Deviation</span>
+                        <strong>
+                            {{ "%.2f"|format(item.result.sentence_length.stdev) }}
+                        </strong>
+                    </div>
+                </div>
+
+                <p class="hint">
+                    Sentence length measured in words.
+                </p>
+            </div>
+            {% endif %}
+
+        </section>
+        {% endfor %}
+
+        <!-- 4. Return to Upload Page -->
+        <a href="{{ url_for('index') }}" class="primary-button">
+            Analyse More Files
+        </a>
+
+    </main>
+</body>
+</html>
