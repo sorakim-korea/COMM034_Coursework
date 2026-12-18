@@ -1,6 +1,8 @@
 import os
 import time
 from concurrent.futures import ThreadPoolExecutor
+from google.auth.transport.requests import Request
+from google.oauth2 import id_token
 
 import requests
 from flask import Flask, jsonify, render_template, request
@@ -12,20 +14,46 @@ app = Flask(__name__)
 # Environment configuration
 WORKER_URL = os.environ.get("WORKER_URL", "").strip()
 DEFAULT_MAX_WORKERS = int(os.environ.get("MAX_WORKERS", "5"))
+WORKER_AUDIENCE = os.environ.get("WORKER_AUDIENCE", "").strip()
 
 
 
 # --- Task A3: Worker Communication ---
+# --- Task A3: Authenticated Worker Communication ---
 def run_worker(text: str, selected_tasks: list[str]) -> dict:
-    """Call external Cloud Run A2 worker if WORKER_URL is set, otherwise run locally."""
+    """Execute text analysis locally or through Cloud Run."""
+
+    # 1. Check remote worker configuration
     if WORKER_URL:
-        resp = requests.post(
+
+        headers = {}
+
+        # 2. Obtain an identity token for Cloud Run authentication
+        if WORKER_AUDIENCE:
+            token = id_token.fetch_id_token(
+                Request(),
+                WORKER_AUDIENCE
+            )
+
+            headers["Authorization"] = f"Bearer {token}"
+
+        # 3. Send an authenticated analysis request
+        response = requests.post(
             WORKER_URL,
-            json={"text": text, "tasks": selected_tasks},
-            timeout=60,
+            json={
+                "text": text,
+                "tasks": selected_tasks
+            },
+            headers=headers,
+            timeout=60
         )
-        resp.raise_for_status()
-        return resp.json()
+
+        # 4. Validate and return the worker response
+        response.raise_for_status()
+
+        return response.json()
+
+    # 5. Execute local analysis when no worker is configured
     return analyse_text(text, selected_tasks)
 
 
