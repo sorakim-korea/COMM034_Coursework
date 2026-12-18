@@ -1,0 +1,106 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text Analysis Service</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <main class="container">
+
+        <!-- 1. Page Header -->
+        <header>
+            <h1>Text Analysis Service</h1>
+            <p>COMM034 Cloud Computing Coursework</p>
+        </header>
+
+        <!-- 2. Error Message -->
+        {% if error %}
+        <div class="error-message">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <form action="{{ url_for('index') }}"
+              method="POST"
+              enctype="multipart/form-data">
+
+            <!-- 3. Multiple File Upload -->
+            <section class="form-section">
+                <h2>1. Upload Text Files</h2>
+
+                <input type="file"
+                       id="files"
+                       name="files"
+                       accept=".txt"
+                       multiple
+                       required>
+
+                <p class="hint">
+                    Select one or more text files (.txt).
+                </p>
+            </section>
+
+            <!-- 4. Analysis Selection -->
+            <section class="form-section">
+                <h2>2. Select Analysis Types</h2>
+
+                <label class="option">
+                    <input type="checkbox"
+                           name="tasks"
+                           value="word_freq"
+                           checked>
+                    Word Frequency Analysis
+                </label>
+
+                <label class="option">
+                    <input type="checkbox"
+                           name="tasks"
+                           value="sentence_start"
+                           checked>
+                    Sentence Start Words
+                </label>
+
+                <label class="option">
+                    <input type="checkbox"
+                           name="tasks"
+                           value="sentence_length"
+                           checked>
+                    Sentence Length Distribution
+                </label>
+            </section>
+
+            <!-- 5. Processing Mode -->
+            <section class="form-section">
+                <h2>3. Processing Mode</h2>
+
+                <label class="option">
+                    <input type="radio"
+                           name="mode"
+                           value="parallel"
+                           checked>
+                    Parallel Processing
+                </label>
+
+                <label class="option">
+                    <input type="radio"
+                           name="mode"
+                           value="sequential">
+                    Sequential Processing
+                </label>
+            </section>
+
+            <!-- 6. Submit Analysis Request -->
+            <button type="submit" class="primary-button">
+                Analyse Files
+            </button>
+
+        </form>
+
+    </main>
+</body>
+</html>
