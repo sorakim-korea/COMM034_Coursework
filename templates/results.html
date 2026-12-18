@@ -81,8 +81,17 @@
 
                         <div class="file-card-top">
                             <span>TXT File</span>
+
+                            <span class="cache-badge cache-{{ item.cache_status|lower }}">
+                                {% if item.cache_status == "DISABLED" %}
+                                    CACHE OFF
+                                {% else %}
+                                    CACHE {{ item.cache_status }}
+                                {% endif %}
+                            </span>
+
                             <span class="expand-icon"
-                                  aria-hidden="true">▼</span>
+                                aria-hidden="true">▼</span>
                         </div>
 
                         <span class="file-name">

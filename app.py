@@ -9,13 +9,30 @@ from flask import Flask, jsonify, render_template, request
 
 from analyzer import analyse_text
 
+from threading import Lock
+
+from cache import (
+    generate_file_hash,
+    get_cached_result,
+    save_cached_result
+)
+
 app = Flask(__name__)
 
 # Environment configuration
 WORKER_URL = os.environ.get("WORKER_URL", "").strip()
 DEFAULT_MAX_WORKERS = int(os.environ.get("MAX_WORKERS", "5"))
 WORKER_AUDIENCE = os.environ.get("WORKER_AUDIENCE", "").strip()
+# Task A4: Cache configuration
+USE_FIRESTORE = os.environ.get(
+    "USE_FIRESTORE", "false"
+).lower() == "true"
 
+ALL_TASKS = [
+    "word_freq",
+    "sentence_start",
+    "sentence_length"
+]
 
 
 # --- Task A3: Worker Communication ---
@@ -57,29 +74,62 @@ def run_worker(text: str, selected_tasks: list[str]) -> dict:
     return analyse_text(text, selected_tasks)
 
 
-# --- Task A3: Single File Processing ---
+# --- Task A4: Single File Processing with Caching ---
 
 def process_single_file(
     file_item: tuple[str, bytes],
     selected_tasks: list[str]
 ) -> dict:
-    """Process a single text file and measure its execution time."""
+    """Process a text file using cached results when available."""
 
     # 1. Extract filename and file content
     filename, file_bytes = file_item
     start = time.perf_counter()
 
-    # 2. Decode file content
-    text = file_bytes.decode("utf-8", errors="ignore")
+    cache_status = "DISABLED"
 
-    # 3. Execute selected analysis tasks
-    result = run_worker(text, selected_tasks)
+    # 2. Check whether Firestore caching is enabled
+    if USE_FIRESTORE:
+
+        # Generate a content-based hash
+        file_hash = generate_file_hash(file_bytes)
+
+        # Retrieve previously cached results
+        result = get_cached_result(file_hash)
+
+        if result is not None:
+
+            # Cache hit: skip worker execution
+            cache_status = "HIT"
+
+        else:
+
+            # Cache miss: execute and store all analyses
+            cache_status = "MISS"
+
+            text = file_bytes.decode("utf-8", errors="ignore")
+            result = run_worker(text, ALL_TASKS)
+
+            save_cached_result(file_hash, filename, result)
+
+    else:
+
+        # Execute selected analyses without caching
+        text = file_bytes.decode("utf-8", errors="ignore")
+        result = run_worker(text, selected_tasks)
+
+    # 3. Return only the selected analysis results
+    filtered_result = {
+        task: result[task]
+        for task in selected_tasks
+    }
 
     # 4. Return analysis results and execution time
     return {
         "filename": filename,
         "elapsed_sec": round(time.perf_counter() - start, 4),
-        "result": result,
+        "cache_status": cache_status,
+        "result": filtered_result,
     }
     
 
@@ -142,6 +192,12 @@ def index():
             error="Please select at least one analysis task."
         )
 
+    if any(task not in ALL_TASKS for task in selected_tasks):
+        return render_template(
+            "index.html",
+            error="Invalid analysis task selected."
+        )
+
     # 3. Configure the processing mode
     mode = request.form.get("mode", "parallel")
     workers = 1 if mode == "sequential" else DEFAULT_MAX_WORKERS
@@ -169,12 +225,29 @@ def index():
     # 5. Execute file analysis
     total_start = time.perf_counter()
 
+    # Prevent duplicate analysis within the same upload batch
+    file_locks = {}
+
+    if USE_FIRESTORE:
+        for _, file_bytes in file_items:
+            file_hash = generate_file_hash(file_bytes)
+
+            if file_hash not in file_locks:
+                file_locks[file_hash] = Lock()
+
+    def process_file(item):
+
+        if USE_FIRESTORE:
+            file_hash = generate_file_hash(item[1])
+
+            with file_locks[file_hash]:
+                return process_single_file(item, selected_tasks)
+
+        return process_single_file(item, selected_tasks)
+
     with ThreadPoolExecutor(max_workers=workers) as executor:
         results = list(
-            executor.map(
-                lambda item: process_single_file(item, selected_tasks),
-                file_items
-            )
+            executor.map(process_file, file_items)
         )
 
     # 6. Calculate total processing time
