@@ -272,7 +272,7 @@
 
     <!-- Section 3: Performance Comparison -->
     <section class="report-section">
-        <h2>3. Performance Comparison</h2>
+        <h2>3. Analysis Performance and Throughput</h2>
 
         {% if performance %}
         <div class="chart-container">
@@ -283,8 +283,9 @@
         {% endif %}
 
         <p class="stat-detail">
-            Cache retrieval time is averaged across recorded cache hits.
-            Records without performance measurements are excluded.
+                Analysis throughput is calculated by dividing the word count
+                by the fresh analysis time in seconds. Records without valid
+                analysis time measurements are excluded.
         </p>
     </section>
 
@@ -315,12 +316,12 @@
                     tension: 0
                 },
                 {
-                    label: 'Average Cache Retrieval Time',
+                    label: 'Analysis Throughput',
                     data: performanceData
-                        .filter(row => row.avg_cache_time_ms != null)
+                        .filter(row => row.throughput != null)
                         .map(row => ({
                             x: row.word_count,
-                            y: row.avg_cache_time_ms,
+                            y: row.throughput,
                             filename: row.filename
                         })),
                     borderColor: '#E39440',
@@ -350,14 +351,22 @@
                 tooltip: {
                     callbacks: {
                         title: items => items[0].raw.filename,
-                        label: item =>
-                            item.dataset.label + ': ' +
-                            item.parsed.y.toFixed(2) + ' ms'
+                        label: item => {
+                            const isThroughput =
+                                item.dataset.label === 'Analysis Throughput';
+
+                            const value = item.parsed.y.toLocaleString('en-GB', {
+                                maximumFractionDigits: 2
+                            });
+
+                        return item.dataset.label + ': ' + value +
+                            (isThroughput ? ' words/sec' : ' ms');
                     }
                 }
-            },
+            }
+        },
 
-            scales: {
+        scales: {
                 x: {
                     type: 'linear',
                     title: {
@@ -390,7 +399,7 @@
                     beginAtZero: true,
                     title: {
                         display: true,
-                        text: 'Cache Time (ms)',
+                        text: 'Throughput (words/sec)',
                         color: '#E39440',
                         font: { size: 12 }
                     },

@@ -339,22 +339,19 @@ def report():
         WHERE word_count IS NOT NULL
     """
 
-    # Section 3: Performance Comparison
+    # Section 3: Analysis Performance and Throughput
     performance_query = f"""
         SELECT
             filename,
             word_count,
             ROUND(analysis_time_ms, 2) AS analysis_time_ms,
             ROUND(
-                SAFE_DIVIDE(cache_time_total_ms, cache_hit_count),
+                SAFE_DIVIDE(word_count * 1000.0, analysis_time_ms),
                 2
-            ) AS avg_cache_time_ms
+            ) AS throughput
         FROM `{BQ_TABLE_ID}`
         WHERE word_count IS NOT NULL
-            AND (
-                analysis_time_ms IS NOT NULL
-                OR cache_hit_count > 0
-            )
+            AND analysis_time_ms > 0
         ORDER BY word_count ASC
     """
 
