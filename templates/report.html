@@ -83,6 +83,73 @@
             position: relative;
             height: 260px;
         }
+
+        /* Report layout adjustments */
+
+        .report-container {
+            max-width: 1000px;
+            margin: 10px auto;
+            padding: 15px;
+        }
+
+        .report-section {
+            margin-bottom: 15px;
+            padding: 18px;
+        }
+
+        .overview-grid {
+            display: grid;
+            grid-template-columns: 1fr 3fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .recent-table {
+            width: 100%;
+            table-layout: fixed;
+            margin-top: 8px;
+        }
+
+        .recent-table th:first-child,
+        .recent-table td:first-child {
+            width: 60%;
+            white-space: normal;
+            word-break: normal;
+            overflow-wrap: anywhere;
+        }
+
+        .recent-table th:last-child,
+        .recent-table td:last-child {
+            width: 40%;
+            white-space: normal;
+        }
+
+        .recent-table th,
+        .recent-table td {
+            padding: 8px;
+            vertical-align: middle;
+        }
+
+        .report-back {
+            display: inline-block;
+            padding: 8px 14px;
+            border: 1px solid #cccccc;
+            border-radius: 6px;
+            background: #ffffff;
+            color: #334155;
+            font-size: 13px;
+            text-decoration: none;
+        }
+
+        .report-back:hover {
+            background: #e9edf2;
+        }
+
+        @media (max-width: 700px) {
+            .overview-grid {
+                grid-template-columns: 1fr;
+            }
+        }        
     </style>
 </head>
 
@@ -92,47 +159,57 @@
     <h1>Data Warehouse Report</h1>
     <p>Text Analysis Statistics</p>
 
-    <p><a href="/">Back to Text Analysis</a></p>
+    <p>
+        <a href="/" class="report-back">
+            &larr; Back to Text Analysis
+        </a>
+    </p>
 
     <!-- Section 1: Analysis Overview -->
     <section class="report-section">
         <h2>1. Analysis Overview</h2>
 
-        <div class="stat-card">
-            <div class="stat-label">Total Analysed Files</div>
-            <div class="stat-value">
-                {{ "{:,}".format(total_files) }}
+        <div class="overview-grid">
+
+            <div class="stat-card">
+                <div class="stat-label">Total Analysed Files</div>
+                <div class="stat-value">
+                    {{ "{:,}".format(total_files) }}
+                </div>
             </div>
+
+            <div>
+                <h3 style="font-size: 14px; margin: 0 0 8px;">
+                    Recently Analysed Files
+                </h3>
+
+                <table class="recent-table">
+                    <thead>
+                        <tr>
+                            <th>Filename</th>
+                            <th>Analysis Date (UTC)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for file in recent_files %}
+                        <tr>
+                            <td>{{ file.filename }}</td>
+                            <td>
+                                {{ file.created_at.strftime(
+                                    '%Y-%m-%d %H:%M:%S'
+                                ) if file.created_at else 'N/A' }}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="2">No records available.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
         </div>
-
-        <h3 style="font-size: 14px;">
-            Recently Analysed Files
-        </h3>
-
-        <table class="recent-table">
-            <thead>
-                <tr>
-                    <th>Filename</th>
-                    <th>Analysis Date (UTC)</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for file in recent_files %}
-                <tr>
-                    <td>{{ file.filename }}</td>
-                    <td>
-                        {{ file.created_at.strftime(
-                            '%Y-%m-%d %H:%M:%S'
-                        ) if file.created_at else 'N/A' }}
-                    </td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="2">No records available.</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
     </section>
 
     <!-- Section 2: Word Count Statistics -->
@@ -170,7 +247,7 @@
             <div class="stat-card">
                 <div class="stat-label">Average Word Count</div>
                 <div class="stat-value">
-                    {{ "{:,.2f}".format(
+                    {{ "{:,.0f}".format(
                         word_stats.avg_word_count
                     ) if word_stats.avg_word_count
                          is not none else 'N/A' }}
@@ -249,9 +326,12 @@
             maintainAspectRatio: false,
 
             plugins: {
-                legend: {
-                    labels: {
-                        font: { size: 11 }
+                labels: {
+                    usePointStyle: true,
+                    pointStyle: 'line',
+                    pointStyleWidth: 32,
+                    padding: 20,
+                    font: { size: 11 }
                     }
                 },
                 tooltip: {
