@@ -1,0 +1,319 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Warehouse Report</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+    <style>
+        .report-container {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        .report-section {
+            margin-bottom: 20px;
+            padding: 20px;
+            background: #ffffff;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            color: #333333;
+        }
+
+        .report-section h2 {
+            font-size: 18px;
+            margin: 0 0 16px;
+        }
+
+        .report-grid {
+            display: grid;
+            grid-template-columns: repeat(
+                auto-fit, minmax(180px, 1fr)
+            );
+            gap: 15px;
+        }
+
+        .stat-card {
+            background: #f5f7fa;
+            padding: 15px;
+            border-radius: 6px;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: #666666;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 600;
+            margin: 8px 0;
+        }
+
+        .stat-detail {
+            font-size: 12px;
+            color: #666666;
+        }
+
+        .recent-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 13px;
+        }
+
+        .recent-table th,
+        .recent-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+            overflow-wrap: anywhere;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 260px;
+        }
+    </style>
+</head>
+
+<body>
+<main class="report-container">
+
+    <h1>Data Warehouse Report</h1>
+    <p>Text Analysis Statistics</p>
+
+    <p><a href="/">Back to Text Analysis</a></p>
+
+    <!-- Section 1: Analysis Overview -->
+    <section class="report-section">
+        <h2>1. Analysis Overview</h2>
+
+        <div class="stat-card">
+            <div class="stat-label">Total Analysed Files</div>
+            <div class="stat-value">
+                {{ "{:,}".format(total_files) }}
+            </div>
+        </div>
+
+        <h3 style="font-size: 14px;">
+            Recently Analysed Files
+        </h3>
+
+        <table class="recent-table">
+            <thead>
+                <tr>
+                    <th>Filename</th>
+                    <th>Analysis Date (UTC)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for file in recent_files %}
+                <tr>
+                    <td>{{ file.filename }}</td>
+                    <td>
+                        {{ file.created_at.strftime(
+                            '%Y-%m-%d %H:%M:%S'
+                        ) if file.created_at else 'N/A' }}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="2">No records available.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <!-- Section 2: Word Count Statistics -->
+    <section class="report-section">
+        <h2>2. Word Count Statistics</h2>
+
+        <div class="report-grid">
+
+            <div class="stat-card">
+                <div class="stat-label">Maximum Word Count</div>
+                <div class="stat-value">
+                    {{ "{:,}".format(
+                        word_stats.max_file.word_count
+                    ) if word_stats.max_file else 'N/A' }}
+                </div>
+                <div class="stat-detail">
+                    {{ word_stats.max_file.filename
+                       if word_stats.max_file else '' }}
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-label">Minimum Word Count</div>
+                <div class="stat-value">
+                    {{ "{:,}".format(
+                        word_stats.min_file.word_count
+                    ) if word_stats.min_file else 'N/A' }}
+                </div>
+                <div class="stat-detail">
+                    {{ word_stats.min_file.filename
+                       if word_stats.min_file else '' }}
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-label">Average Word Count</div>
+                <div class="stat-value">
+                    {{ "{:,.2f}".format(
+                        word_stats.avg_word_count
+                    ) if word_stats.avg_word_count
+                         is not none else 'N/A' }}
+                </div>
+                <div class="stat-detail">Words per file</div>
+            </div>
+
+        </div>
+
+        <p class="stat-detail">
+            Statistics exclude records without word count data.
+        </p>
+    </section>
+
+    <!-- Section 3: Performance Comparison -->
+    <section class="report-section">
+        <h2>3. Performance Comparison</h2>
+
+        {% if performance %}
+        <div class="chart-container">
+            <canvas id="performanceChart"></canvas>
+        </div>
+        {% else %}
+        <p>No performance data available.</p>
+        {% endif %}
+
+        <p class="stat-detail">
+            Cache retrieval time is averaged across recorded cache hits.
+            Records without performance measurements are excluded.
+        </p>
+    </section>
+
+</main>
+
+{% if performance %}
+<script>
+    const performanceData = {{ performance | tojson }};
+
+    new Chart(document.getElementById('performanceChart'), {
+        type: 'line',
+
+        data: {
+            datasets: [
+                {
+                    label: 'Fresh Analysis Time',
+                    data: performanceData.map(row => ({
+                        x: row.word_count,
+                        y: row.analysis_time_ms,
+                        filename: row.filename
+                    })),
+                    borderColor: '#4285D4',
+                    backgroundColor: '#4285D4',
+                    yAxisID: 'yAnalysis',
+                    pointRadius: 3,
+                    tension: 0
+                },
+                {
+                    label: 'Average Cache Retrieval Time',
+                    data: performanceData.map(row => ({
+                        x: row.word_count,
+                        y: row.avg_cache_time_ms,
+                        filename: row.filename
+                    })),
+                    borderColor: '#E39440',
+                    backgroundColor: '#E39440',
+                    borderDash: [5, 3],
+                    yAxisID: 'yCache',
+                    pointRadius: 3,
+                    tension: 0
+                }
+            ]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            plugins: {
+                legend: {
+                    labels: {
+                        font: { size: 11 }
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        title: items => items[0].raw.filename,
+                        label: item =>
+                            item.dataset.label + ': ' +
+                            item.parsed.y.toFixed(2) + ' ms'
+                    }
+                }
+            },
+
+            scales: {
+                x: {
+                    type: 'linear',
+                    title: {
+                        display: true,
+                        text: 'Word Count',
+                        font: { size: 12 }
+                    },
+                    ticks: {
+                        font: { size: 11 }
+                    }
+                },
+
+                yAnalysis: {
+                    position: 'left',
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Analysis Time (ms)',
+                        color: '#4285D4',
+                        font: { size: 12 }
+                    },
+                    ticks: {
+                        color: '#4285D4',
+                        font: { size: 11 }
+                    }
+                },
+
+                yCache: {
+                    position: 'right',
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Cache Time (ms)',
+                        color: '#E39440',
+                        font: { size: 12 }
+                    },
+                    ticks: {
+                        color: '#E39440',
+                        font: { size: 11 }
+                    },
+                    grid: {
+                        drawOnChartArea: false
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endif %}
+
+</body>
+</html>

@@ -11,6 +11,8 @@ from analyzer import analyse_text, extract_words
 
 from threading import Lock
 
+from google.cloud import bigquery
+
 from cache import (
     generate_file_hash,
     get_cached_result,
@@ -34,7 +36,15 @@ ALL_TASKS = [
     "sentence_start",
     "sentence_length"
 ]
+# BigQuery configuration (A5)
+BQ_PROJECT = "comm034-coursework-517320"
+BQ_DATASET = "comm034_coursework"
+BQ_TABLE = "analysis_results"
 
+BQ_TABLE_ID = f"{BQ_PROJECT}.{BQ_DATASET}.{BQ_TABLE}"
+
+def get_bq_client():
+    return bigquery.Client(project=BQ_PROJECT)
 
 # --- Task A3: Worker Communication ---
 # --- Task A3: Authenticated Worker Communication ---
@@ -289,6 +299,84 @@ def index():
         selected_tasks=selected_tasks,
     )
 
+# --- Task A5: Data Warehouse Reporting ---
+
+@app.route("/report", methods=["GET"])
+def report():
+    client = get_bq_client()
+
+    # Section 1: Analysis Overview
+    total_query = f"""
+        SELECT COUNT(DISTINCT file_hash) AS total_files
+        FROM `{BQ_TABLE_ID}`
+    """
+
+    recent_query = f"""
+        SELECT filename, created_at
+        FROM `{BQ_TABLE_ID}`
+        ORDER BY created_at DESC
+        LIMIT 3
+    """
+
+    # Section 2: Word Count Statistics
+    word_count_query = f"""
+        SELECT
+            ARRAY_AGG(
+                STRUCT(filename, word_count)
+                ORDER BY word_count DESC, filename
+                LIMIT 1
+            )[SAFE_OFFSET(0)] AS max_file,
+
+            ARRAY_AGG(
+                STRUCT(filename, word_count)
+                ORDER BY word_count ASC, filename
+                LIMIT 1
+            )[SAFE_OFFSET(0)] AS min_file,
+
+            ROUND(AVG(word_count), 2) AS avg_word_count
+
+        FROM `{BQ_TABLE_ID}`
+        WHERE word_count IS NOT NULL
+    """
+
+    # Section 3: Performance Comparison
+    performance_query = f"""
+        SELECT
+            filename,
+            word_count,
+            ROUND(analysis_time_ms, 2) AS analysis_time_ms,
+            ROUND(
+                SAFE_DIVIDE(cache_time_total_ms, cache_hit_count),
+                2
+            ) AS avg_cache_time_ms
+        FROM `{BQ_TABLE_ID}`
+        WHERE word_count IS NOT NULL
+            AND analysis_time_ms IS NOT NULL
+        ORDER BY word_count ASC
+    """
+
+    # Execute BigQuery queries
+    total_files = next(iter(client.query(total_query).result())).total_files
+
+    recent_files = [
+        dict(row) for row in client.query(recent_query).result()
+    ]
+
+    word_stats = dict(
+        next(iter(client.query(word_count_query).result()))
+    )
+
+    performance = [
+        dict(row) for row in client.query(performance_query).result()
+    ]
+
+    return render_template(
+        "report.html",
+        total_files=total_files,
+        recent_files=recent_files,
+        word_stats=word_stats,
+        performance=performance
+    )
 
 # --- Application Entry Point ---
 
