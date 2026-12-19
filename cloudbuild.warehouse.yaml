@@ -1,0 +1,13 @@
+
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-f'
+      - 'Dockerfile.warehouse'
+      - '-t'
+      - 'europe-west2-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/comm034-warehouse-transfer:latest'
+      - '.'
+
+images:
+  - 'europe-west2-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/comm034-warehouse-transfer:latest'
