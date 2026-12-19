@@ -101,7 +101,15 @@
             display: grid;
             grid-template-columns: 1fr 3fr;
             gap: 20px;
-            align-items: start;
+            align-items: stretch;
+        }
+
+        .overview-grid > .stat-card {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
         }
 
         .recent-table {
@@ -326,12 +334,13 @@
             maintainAspectRatio: false,
 
             plugins: {
-                labels: {
-                    usePointStyle: true,
-                    pointStyle: 'line',
-                    pointStyleWidth: 32,
-                    padding: 20,
-                    font: { size: 11 }
+                legend: {
+                    labels: {
+                        usePointStyle: true,
+                        pointStyle: 'line',
+                        pointStyleWidth: 32,
+                        padding: 20,
+                        font: { size: 11 }
                     }
                 },
                 tooltip: {
