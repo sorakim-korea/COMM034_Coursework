@@ -301,11 +301,13 @@
             datasets: [
                 {
                     label: 'Fresh Analysis Time',
-                    data: performanceData.map(row => ({
-                        x: row.word_count,
-                        y: row.analysis_time_ms,
-                        filename: row.filename
-                    })),
+                    data: performanceData
+                        .filter(row => row.analysis_time_ms != null)
+                        .map(row => ({
+                            x: row.word_count,
+                            y: row.analysis_time_ms,
+                            filename: row.filename
+                        })),
                     borderColor: '#4285D4',
                     backgroundColor: '#4285D4',
                     yAxisID: 'yAnalysis',
@@ -314,11 +316,13 @@
                 },
                 {
                     label: 'Average Cache Retrieval Time',
-                    data: performanceData.map(row => ({
-                        x: row.word_count,
-                        y: row.avg_cache_time_ms,
-                        filename: row.filename
-                    })),
+                    data: performanceData
+                        .filter(row => row.avg_cache_time_ms != null)
+                        .map(row => ({
+                            x: row.word_count,
+                            y: row.avg_cache_time_ms,
+                            filename: row.filename
+                        })),
                     borderColor: '#E39440',
                     backgroundColor: '#E39440',
                     borderDash: [5, 3],

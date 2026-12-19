@@ -351,7 +351,10 @@ def report():
             ) AS avg_cache_time_ms
         FROM `{BQ_TABLE_ID}`
         WHERE word_count IS NOT NULL
-            AND analysis_time_ms IS NOT NULL
+            AND (
+                analysis_time_ms IS NOT NULL
+                OR cache_hit_count > 0
+            )
         ORDER BY word_count ASC
     """
 
