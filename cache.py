@@ -67,7 +67,9 @@ def get_cached_result(file_hash: str) -> dict | None:
 def save_cached_result(
     file_hash: str,
     filename: str,
-    result: dict
+    result: dict,
+    word_count: int,
+    analysis_time_ms: float
 ) -> None:
     """Store analysis results in Firestore."""
 
@@ -91,7 +93,14 @@ def save_cached_result(
         "file_hash": file_hash,
         "filename": filename,
         "result": stored_result,
-        "created_at": firestore.SERVER_TIMESTAMP
+        "created_at": firestore.SERVER_TIMESTAMP,
+
+        # Task A5: Reporting metadata
+        "word_count": word_count,
+        "analysis_time_ms": analysis_time_ms,
+        "cache_hit_count": 0,
+        "cache_time_total_ms": 0.0,
+        "updated_at": firestore.SERVER_TIMESTAMP
     }
 
     # Preserve the original filename and creation timestamp
@@ -100,3 +109,24 @@ def save_cached_result(
     except Conflict:
         # Another request has already created the document
         pass
+
+# ============================================================
+# 5. Cache Performance Tracking (Task A5)
+# ============================================================
+
+def record_cache_hit(
+    file_hash: str,
+    word_count: int,
+    cache_time_ms: float
+) -> None:
+    """Record cache retrieval performance for reporting."""
+
+    db = get_firestore_client()
+    document = db.collection(COLLECTION_NAME).document(file_hash)
+
+    document.update({
+        "word_count": word_count,
+        "cache_hit_count": firestore.Increment(1),
+        "cache_time_total_ms": firestore.Increment(cache_time_ms),
+        "updated_at": firestore.SERVER_TIMESTAMP
+    })

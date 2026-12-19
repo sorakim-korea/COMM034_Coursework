@@ -7,14 +7,15 @@ from google.oauth2 import id_token
 import requests
 from flask import Flask, jsonify, render_template, request
 
-from analyzer import analyse_text
+from analyzer import analyse_text, extract_words
 
 from threading import Lock
 
 from cache import (
     generate_file_hash,
     get_cached_result,
-    save_cached_result
+    save_cached_result,
+    record_cache_hit
 )
 
 app = Flask(__name__)
@@ -74,13 +75,13 @@ def run_worker(text: str, selected_tasks: list[str]) -> dict:
     return analyse_text(text, selected_tasks)
 
 
-# --- Task A4: Single File Processing with Caching ---
+# --- Task A4-A5: Single File Processing with Caching ---
 
 def process_single_file(
     file_item: tuple[str, bytes],
     selected_tasks: list[str]
 ) -> dict:
-    """Process a text file using cached results when available."""
+    """Process a text file and record reporting metadata."""
 
     # 1. Extract filename and file content
     filename, file_bytes = file_item
@@ -94,6 +95,10 @@ def process_single_file(
         # Generate a content-based hash
         file_hash = generate_file_hash(file_bytes)
 
+        # Calculate the total word count
+        text = file_bytes.decode("utf-8", errors="ignore")
+        word_count = len(extract_words(text))
+
         # Retrieve previously cached results
         result = get_cached_result(file_hash)
 
@@ -102,15 +107,37 @@ def process_single_file(
             # Cache hit: skip worker execution
             cache_status = "HIT"
 
+            # Record cache retrieval performance (Task A5)
+            cache_time_ms = (
+                time.perf_counter() - start
+            ) * 1000
+
+            record_cache_hit(
+                file_hash,
+                word_count,
+                cache_time_ms
+            )
+
         else:
 
-            # Cache miss: execute and store all analyses
+            # Cache miss: execute all analyses
             cache_status = "MISS"
 
-            text = file_bytes.decode("utf-8", errors="ignore")
             result = run_worker(text, ALL_TASKS)
 
-            save_cached_result(file_hash, filename, result)
+            # Record fresh analysis performance (Task A5)
+            analysis_time_ms = (
+                time.perf_counter() - start
+            ) * 1000
+
+            # Store analysis results and reporting metadata
+            save_cached_result(
+                file_hash,
+                filename,
+                result,
+                word_count,
+                analysis_time_ms
+            )
 
     else:
 
@@ -131,7 +158,6 @@ def process_single_file(
         "cache_status": cache_status,
         "result": filtered_result,
     }
-    
 
 
 # --- Task A2: Event-driven JSON endpoint ---
