@@ -45,8 +45,6 @@ def extract_metadata(db):
             "filename": data["filename"],
             "word_count": data.get("word_count"),
             "analysis_time_ms": data.get("analysis_time_ms"),
-            "cache_hit_count": data.get("cache_hit_count"),
-            "cache_time_total_ms": data.get("cache_time_total_ms"),
             "created_at": data.get("created_at"),
             "updated_at": data.get("updated_at")
         })
@@ -82,8 +80,6 @@ def load_metadata(client, records):
             filename = source.filename,
             word_count = source.word_count,
             analysis_time_ms = source.analysis_time_ms,
-            cache_hit_count = source.cache_hit_count,
-            cache_time_total_ms = source.cache_time_total_ms,
             created_at = source.created_at,
             updated_at = source.updated_at,
             transferred_at = CURRENT_TIMESTAMP()
@@ -94,8 +90,6 @@ def load_metadata(client, records):
             filename,
             word_count,
             analysis_time_ms,
-            cache_hit_count,
-            cache_time_total_ms,
             created_at,
             updated_at,
             transferred_at
@@ -105,8 +99,6 @@ def load_metadata(client, records):
             source.filename,
             source.word_count,
             source.analysis_time_ms,
-            source.cache_hit_count,
-            source.cache_time_total_ms,
             source.created_at,
             source.updated_at,
             CURRENT_TIMESTAMP()
@@ -118,8 +110,6 @@ def load_metadata(client, records):
         "filename": "STRING",
         "word_count": "INT64",
         "analysis_time_ms": "FLOAT64",
-        "cache_hit_count": "INT64",
-        "cache_time_total_ms": "FLOAT64",
         "created_at": "TIMESTAMP",
         "updated_at": "TIMESTAMP"
     }
