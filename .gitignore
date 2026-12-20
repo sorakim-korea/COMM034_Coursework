@@ -5,3 +5,8 @@ __pycache__/
 *.tfstate.*
 .terraform/
 app_backup.py
+
+# Terraform local configuration
+terraform/terraform.tfvars
+*.tfplan
+crash.log

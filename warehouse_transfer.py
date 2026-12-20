@@ -21,7 +21,12 @@ BQ_TABLE = os.getenv(
     "analysis_results"
 )
 
-BQ_LOCATION = "europe-west2"
+BQ_LOCATION = os.getenv("BQ_LOCATION", "europe-west2")
+
+FIRESTORE_DATABASE = os.getenv(
+    "FIRESTORE_DATABASE",
+    "(default)"
+)
 COLLECTION_NAME = "analysis_cache"
 
 TABLE_ID = f"{PROJECT_ID}.{BQ_DATASET}.{BQ_TABLE}"
@@ -156,7 +161,10 @@ def main():
 
     print("Starting data warehouse transfer...")
 
-    db = firestore.Client(project=PROJECT_ID)
+    db = firestore.Client(
+    project=PROJECT_ID,
+    database=FIRESTORE_DATABASE
+    )
     client = bigquery.Client(project=PROJECT_ID)
 
     records = extract_metadata(db)

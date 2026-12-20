@@ -9,6 +9,7 @@ from functools import lru_cache
 from google.cloud import firestore
 from google.api_core.exceptions import Conflict
 
+import os
 
 COLLECTION_NAME = "analysis_cache"
 
@@ -19,8 +20,10 @@ COLLECTION_NAME = "analysis_cache"
 
 @lru_cache(maxsize=1)
 def get_firestore_client():
-    """Initialise and reuse the Firestore client."""
-    return firestore.Client()
+    return firestore.Client(
+        project=os.getenv("GOOGLE_CLOUD_PROJECT"),
+        database=os.getenv("FIRESTORE_DATABASE", "(default)")
+    )
 
 
 # ============================================================

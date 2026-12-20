@@ -1,0 +1,12 @@
+*
+!app.py
+!analyzer.py
+!cache.py
+!warehouse_transfer.py
+!requirements.txt
+!Dockerfile
+!Dockerfile.warehouse
+!templates/
+!templates/**
+!static/
+!static/**

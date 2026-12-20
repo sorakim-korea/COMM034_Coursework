@@ -36,15 +36,34 @@ ALL_TASKS = [
     "sentence_start",
     "sentence_length"
 ]
-# BigQuery configuration (A5)
-BQ_PROJECT = "comm034-coursework-517320"
-BQ_DATASET = "comm034_coursework"
-BQ_TABLE = "analysis_results"
+# BigQuery configuration (A5/A6)
+BQ_PROJECT = os.getenv(
+    "GOOGLE_CLOUD_PROJECT",
+    "comm034-coursework-517320"
+)
+
+BQ_DATASET = os.getenv(
+    "BQ_DATASET",
+    "comm034_coursework"
+)
+
+BQ_TABLE = os.getenv(
+    "BQ_TABLE",
+    "analysis_results"
+)
+
+BQ_LOCATION = os.getenv(
+    "BQ_LOCATION",
+    "europe-west2"
+)
 
 BQ_TABLE_ID = f"{BQ_PROJECT}.{BQ_DATASET}.{BQ_TABLE}"
 
 def get_bq_client():
-    return bigquery.Client(project=BQ_PROJECT)
+    return bigquery.Client(
+        project=BQ_PROJECT,
+        location=BQ_LOCATION
+    )
 
 # --- Task A3: Worker Communication ---
 # --- Task A3: Authenticated Worker Communication ---
